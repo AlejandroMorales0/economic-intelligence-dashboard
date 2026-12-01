@@ -7,15 +7,14 @@ from pathlib import Path
 from .api import serve
 from .fred import FredClient, IngestionError, validate_range
 from .ingestion import ingest_series
-from .catalog import RAW_SERIES
+from .catalog import RAW_SERIES, INGEST_COMMANDS
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Economic dashboard local ingestion")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, description in [("ingest-unrate", "Fetch and store FRED UNRATE"),
-                              ("ingest-cpi", "Fetch CPI with a 12-month inflation lookback"),
-                              ("ingest", "Fetch an implemented FRED series")]:
+    for name in [*INGEST_COMMANDS, "ingest"]:
+        description = "Fetch an implemented FRED series" if name == "ingest" else f"Fetch and store FRED {INGEST_COMMANDS[name]}"
         command = commands.add_parser(name, help=description)
         command.add_argument("--start", default=os.getenv("FRED_OBSERVATION_START", "2000-01-01"))
         command.add_argument("--end", default=None)
@@ -37,8 +36,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     try:
         validate_range(args.start, args.end)
-        series_id = args.series if args.command == "ingest" else (
-            "CPIAUCSL" if args.command == "ingest-cpi" else "UNRATE")
+        series_id = args.series if args.command == "ingest" else INGEST_COMMANDS[args.command]
         result = ingest_series(FredClient(os.getenv("FRED_API_KEY", "")),
                                args.data_dir, series_id, args.start, args.end)
     except IngestionError as error:

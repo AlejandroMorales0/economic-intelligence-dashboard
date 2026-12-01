@@ -9,8 +9,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from .fred import FredClient, IngestionError, validate_range
-from .catalog import RAW_SERIES, metadata
-from .analytics import cpi_lookback_start, inflation_yoy
+from .catalog import RAW_SERIES, VALUE_RULES, GDP_GROWTH_MODES, metadata
+from .analytics import cpi_lookback_start, inflation_yoy, gdp_lookback_start, gdp_growth
 
 
 def normalize(pages: list[dict], start: str, end: str | None,
@@ -18,6 +18,7 @@ def normalize(pages: list[dict], start: str, end: str | None,
     validate_range(start, end)
     if series_id not in RAW_SERIES:
         raise IngestionError("Unsupported FRED series.")
+    rules = VALUE_RULES[series_id]
     observations = {}
     try:
         for page in pages:
@@ -25,9 +26,13 @@ def normalize(pages: list[dict], start: str, end: str | None,
                 period = date.fromisoformat(row["date"]).isoformat()
                 if period != row["date"] or date.fromisoformat(period).day != 1 or period < start or (end and period > end):
                     raise ValueError
+                if RAW_SERIES[series_id]["frequency"] == "Quarterly" and date.fromisoformat(period).month not in (1, 4, 7, 10):
+                    raise ValueError
                 value = None if row["value"] == "." else float(row["value"])
                 valid_value = value is None or (math.isfinite(value) and
-                    (0 <= value <= 100 if series_id == "UNRATE" else value > 0))
+                    ("minimum" not in rules or value >= rules["minimum"]) and
+                    ("maximum" not in rules or value <= rules["maximum"]) and
+                    ("exclusive_minimum" not in rules or value > rules["exclusive_minimum"]))
                 if not valid_value:
                     raise ValueError
                 realtime_start = date.fromisoformat(row["realtime_start"]).isoformat()
@@ -74,7 +79,8 @@ def ingest_series(client: FredClient, data_dir: Path, series_id: str,
     if series_id not in RAW_SERIES:
         raise IngestionError("Unsupported FRED series.")
     validate_range(start, end)
-    fetch_start = cpi_lookback_start(start)
+    lookback = {"CPIAUCSL": cpi_lookback_start, "GDPC1": gdp_lookback_start}
+    fetch_start = lookback[series_id](start) if series_id in lookback else start
     pages = client.fetch_series(series_id, fetch_start, end)
     return _publish(pages, data_dir, series_id, fetch_start, start, end)
 
@@ -85,6 +91,9 @@ def _publish(pages: list[dict], data_dir: Path, series_id: str,
     # Validate analytics before any writes; the API derives from this same snapshot.
     if series_id == "CPIAUCSL":
         inflation_yoy(observations, display_start, end)
+    elif series_id == "GDPC1":
+        for mode in GDP_GROWTH_MODES.values():
+            gdp_growth(observations, display_start, end, mode)
     retrieved_at = datetime.now(timezone.utc).isoformat()
     run_id = uuid4().hex
     provenance = {

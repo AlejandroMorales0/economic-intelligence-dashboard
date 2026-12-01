@@ -16,7 +16,49 @@ indicators:
     domain: growth
     source: fred
     series_id: GDPC1
-    status: planned
+    title: Real Gross Domestic Product
+    units: Billions of Chained 2017 Dollars
+    frequency: Quarterly
+    seasonal_adjustment: Seasonally Adjusted Annual Rate
+    source_url: https://fred.stlouisfed.org/series/GDPC1
+    transformation: none
+    status: local_vertical_slice
+    notes: Source snapshot retains four quarters of lookback; the level API omits that warmup period.
+  - id: real_gdp_growth_annualized
+    domain: growth
+    source: fred
+    series_id: GDPC1_QOQ_ANNUALIZED
+    source_series_id: GDPC1
+    title: Real GDP growth, annualized quarter over quarter
+    units: Percent
+    frequency: Quarterly
+    seasonal_adjustment: Seasonally Adjusted Annual Rate
+    source_url: https://fred.stlouisfed.org/series/GDPC1
+    transformation: "((GDP this quarter / GDP in the preceding quarter) ** 4 - 1) * 100"
+    status: local_vertical_slice
+    notes: Annualized extrapolation of one quarter's change, not actual year-over-year growth.
+  - id: real_gdp_growth_qoq
+    domain: growth
+    source: fred
+    series_id: GDPC1_QOQ
+    source_series_id: GDPC1
+    units: Percent
+    frequency: Quarterly
+    seasonal_adjustment: Seasonally Adjusted
+    source_url: https://fred.stlouisfed.org/series/GDPC1
+    transformation: "(GDP this quarter / GDP in the preceding quarter - 1) * 100"
+    status: local_vertical_slice
+  - id: real_gdp_growth_yoy
+    domain: growth
+    source: fred
+    series_id: GDPC1_YOY
+    source_series_id: GDPC1
+    units: Percent
+    frequency: Quarterly
+    seasonal_adjustment: Seasonally Adjusted
+    source_url: https://fred.stlouisfed.org/series/GDPC1
+    transformation: "(GDP this quarter / GDP in the same quarter one year earlier - 1) * 100"
+    status: local_vertical_slice
   - id: consumer_price_index
     domain: inflation
     source: fred
@@ -46,7 +88,14 @@ indicators:
     domain: interest_rates
     source: fred
     series_id: FEDFUNDS
-    status: planned
+    title: Federal Funds Effective Rate
+    units: Percent
+    frequency: Monthly
+    seasonal_adjustment: Not Seasonally Adjusted
+    source_url: https://fred.stlouisfed.org/series/FEDFUNDS
+    transformation: none
+    status: local_vertical_slice
+    notes: Average of daily effective rates; distinct from the Federal Reserve target range.
   - id: federal_debt
     domain: fiscal_health
     source: treasury_fiscal_data

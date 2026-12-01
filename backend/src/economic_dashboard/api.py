@@ -9,8 +9,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from .fred import IngestionError, validate_range
 from .ingestion import normalize
-from .catalog import RAW_SERIES, INFLATION_ID, metadata
-from .analytics import cpi_lookback_start, inflation_yoy
+from .catalog import RAW_SERIES, DERIVED_SERIES, INFLATION_ID, GDP_GROWTH_MODES, INGEST_COMMANDS, metadata, source_series_id
+from .analytics import cpi_lookback_start, inflation_yoy, gdp_lookback_start, quarterly_levels, gdp_growth
 
 
 class ApiError(Exception):
@@ -20,9 +20,9 @@ class ApiError(Exception):
 
 def read_series(data_dir: Path, start: str | None = None,
                 end: str | None = None, series_id: str = "UNRATE") -> dict:
-    if series_id not in {*RAW_SERIES, INFLATION_ID}:
+    if series_id not in {*RAW_SERIES, *DERIVED_SERIES}:
         raise ApiError(404, "not_found", "Unknown series.")
-    source_id = "CPIAUCSL" if series_id == INFLATION_ID else series_id
+    source_id = source_series_id(series_id)
     try:
         validate_range(start or "0001-01-01", end)
     except IngestionError as error:
@@ -30,7 +30,7 @@ def read_series(data_dir: Path, start: str | None = None,
     try:
         snapshot = json.loads((data_dir / "processed" / f"{source_id}.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
-        command = "ingest-cpi" if source_id == "CPIAUCSL" else "ingest-unrate"
+        command = next(name for name, series in INGEST_COMMANDS.items() if series == source_id)
         raise ApiError(404, "data_not_found", f"No saved {source_id} data. Run {command} first.") from None
     except (OSError, ValueError, UnicodeError):
         raise ApiError(503, "invalid_snapshot", f"Saved {source_id} data is unreadable. Run ingestion again.") from None
@@ -55,16 +55,22 @@ def read_series(data_dir: Path, start: str | None = None,
         raw_rows = [{**row, "value": "." if row["value"] is None else str(row["value"])}
                     for row in stored_rows]
         rows = normalize([{"observations": raw_rows}], "0001-01-01", None, source_id)
-        if source_id == "CPIAUCSL":
+        if source_id in {"CPIAUCSL", "GDPC1"}:
             display_start = snapshot["display_start"]
             validate_range(display_start, snapshot["requested_end"])
-            if snapshot["requested_start"] != cpi_lookback_start(display_start):
+            lookback = cpi_lookback_start if source_id == "CPIAUCSL" else gdp_lookback_start
+            if snapshot["requested_start"] != lookback(display_start):
                 raise ValueError
             if any(row["date"] < snapshot["requested_start"] or
                    (snapshot["requested_end"] and row["date"] > snapshot["requested_end"]) for row in rows):
                 raise ValueError
             if series_id == INFLATION_ID:
                 rows = inflation_yoy(rows, display_start, snapshot["requested_end"])
+            elif source_id == "GDPC1":
+                if series_id in GDP_GROWTH_MODES:
+                    rows = gdp_growth(rows, display_start, snapshot["requested_end"], GDP_GROWTH_MODES[series_id])
+                else:
+                    rows = quarterly_levels(rows, display_start, snapshot["requested_end"])
     except (ValueError, KeyError, TypeError):
         raise ApiError(503, "invalid_snapshot", f"Saved {source_id} data is invalid. Run ingestion again.") from None
     filtered = [row for row in rows if (not start or row["date"] >= start)
@@ -84,7 +90,7 @@ def dispatch(data_dir: Path, target: str) -> tuple[int, dict]:
     parsed = urlsplit(target)
     if parsed.path == "/api/health":
         return 200, {"status": "ok"}
-    routes = {f"/api/series/{series_id}": series_id for series_id in [*RAW_SERIES, INFLATION_ID]}
+    routes = {f"/api/series/{series_id}": series_id for series_id in [*RAW_SERIES, *DERIVED_SERIES]}
     if parsed.path not in routes:
         return 404, {"error": {"code": "not_found", "message": "Unknown API route."}}
     try:

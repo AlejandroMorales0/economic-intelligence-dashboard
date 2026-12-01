@@ -9,9 +9,9 @@ Build a reproducible portfolio project that helps users inspect national U.S. ec
 | Domain | Initial candidate | Source | Status |
 | --- | --- | --- | --- |
 | Labor | Unemployment rate (`UNRATE`) | FRED / BLS | Local ingestion, read API, and chart implemented |
-| Growth | Real GDP (`GDPC1`) | FRED / BEA | Planned |
+| Growth | Real GDP (`GDPC1`) and quarterly growth | FRED / BEA | Local ingestion, analytics, read API, and charts implemented |
 | Inflation | CPI index (`CPIAUCSL`) and derived YoY inflation | FRED / BLS | Local ingestion, analytics, read API, and chart implemented |
-| Interest rates | Effective federal funds rate (`FEDFUNDS`) | FRED / Federal Reserve | Planned |
+| Interest rates | Federal funds effective rate (`FEDFUNDS`) | FRED / Federal Reserve | Local ingestion, read API, and chart implemented |
 | Fiscal health | Federal debt and budget balance | Treasury Fiscal Data | Endpoint and definitions to select |
 
 Remaining candidate indicators require metadata verification before implementation. CPI level is not itself an inflation rate; year-over-year inflation is an explicitly labeled derived metric. Fiscal ratios need aligned units and time periods.
@@ -53,6 +53,33 @@ Implemented locally:
 - Support negative inflation and preserve nulls when current/prior values or months are missing.
 
 The dashboard explicitly labels the seasonally adjusted CPI input; this differs from using the unadjusted CPI for the commonly reported headline rate. Tests cover known calculations, lookback, missing months, deflation, failures, API filtering, and domain switching. Local runtime verification uses actual fetched CPI data.
+
+## Third vertical slice: interest rates
+
+Implemented locally:
+
+- Fetch FEDFUNDS in original units for the requested interval, with no CPI lookback.
+- Preserve raw response archives and publish an atomic normalized snapshot through shared ingestion.
+- Serve `GET /api/series/FEDFUNDS` with inclusive date filters, missing-data errors, and per-series metadata validation.
+- Display a third overview tile and an Interest rates detail view with presets, custom dates, a table, and the correct source attribution.
+- Preserve percent units and Not Seasonally Adjusted metadata; explain that monthly averages of daily effective rates are distinct from the Fed's target range.
+- Use two-decimal display precision and preserve zero and missing values.
+- Drive frontend navigation, independent loading, source labels, bounds, formatting, and styling from a shared indicator registry.
+
+Tests cover ingestion-to-storage-to-API behavior, refresh failures, metadata, date filtering, frontend contracts, the third tile, keyboard navigation, selective reload, and request cancellation. UI rendering requires a browser review; mocked chart tests verify interactions and data contracts only.
+
+## Fourth vertical slice: real GDP and quarterly growth
+
+Implemented locally:
+
+- Retrieve quarterly GDPC1 levels, retaining Billions of Chained 2017 Dollars and Seasonally Adjusted Annual Rate metadata.
+- Fetch four quarters of warmup, archive original responses, validate positive levels and quarter-start dates, and publish one atomic source snapshot.
+- Expose level, QoQ growth, annualized QoQ growth, and YoY growth as separate API series; derive before filtering, match calendar quarters, and preserve missing comparisons as nulls.
+- Add separate GDP level and annualized growth overview tiles. A calculation selector in the growth detail chooses all three growth definitions without mixing percent and dollar units or resetting the selected range.
+- Use quarter labels in summaries, chart ticks, tooltips, and tables; one-year presets select four quarterly observations.
+- Refresh all GDP views together and retain independent failure handling for other domains.
+
+Annualized quarter-over-quarter growth extrapolates one quarter's pace; it is not actual year-over-year growth. The level's source annual-rate convention is preserved. Growth is calculated locally from rounded, revisable source levels. Tests cover formulas, contractions, zero growth, gaps, quarter alignment, lookback, filtering, failure protection, currency formatting, grouped navigation, calculation selection, and monthly-series regressions.
 
 ## Later milestones
 

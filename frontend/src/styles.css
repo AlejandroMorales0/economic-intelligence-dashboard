@@ -7,7 +7,8 @@
   --border: #dce2f1; --hover: #e9edfb;
   --accent: #6353d8; --accent-solid: #6150d4; --accent-soft: #f0edff;
   --cyan: #087f97; --cyan-soft: #e8f8fc; --peach: #ad5619; --peach-soft: #fff3e9;
-  --focus: #9675ee; --error: #d96d89; --chart-series: var(--accent);
+  --emerald: #13806b; --emerald-soft: #e7f8f1; --rose: #ac437a; --rose-soft: #fff0f7;
+  --focus: #9675ee; --error: #d96d89; --chart-series: var(--accent); --series-soft: var(--accent-soft);
   --shadow: 0 5px 24px rgba(63, 71, 119, .045);
   --glow-purple: rgba(162, 139, 255, .1); --glow-cyan: rgba(102, 221, 232, .12);
 }
@@ -18,6 +19,7 @@
   --border: #2b3651; --hover: #293454;
   --accent: #b5a6ff; --accent-solid: #6d59db; --accent-soft: #262342;
   --cyan: #6bdcf0; --cyan-soft: #162f40; --peach: #f6bd83; --peach-soft: #342a32;
+  --emerald: #69dfbd; --emerald-soft: #16382f; --rose: #f19ac4; --rose-soft: #382238;
   --focus: #d1b7ff; --error: #e48fa7;
   --shadow: 0 8px 28px rgba(0, 0, 0, .12);
   --glow-purple: rgba(115, 83, 207, .09); --glow-cyan: rgba(30, 145, 171, .07);
@@ -44,11 +46,16 @@ button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visibl
 .page-content { max-width: 1256px; margin: auto; padding: 38px 36px 24px; }
 .overview-subtitle { margin-top: 10px; font-size: 13px; color: var(--muted); }
 .overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.overview-tile { position: relative; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 18px; box-shadow: var(--shadow); padding: 25px 25px 0; overflow: hidden; }
-.overview-tile[data-domain="inflation"] { --chart-series: var(--cyan); border-top-color: var(--cyan); }
+.overview-tile { position: relative; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--chart-series); border-radius: 18px; box-shadow: var(--shadow); padding: 25px 25px 0; overflow: hidden; }
+.overview-tile[data-tone="cyan"], .indicator-view[data-tone="cyan"] { --chart-series: var(--cyan); --series-soft: var(--cyan-soft); }
+.overview-tile[data-tone="amber"], .indicator-view[data-tone="amber"] { --chart-series: var(--peach); --series-soft: var(--peach-soft); }
+.overview-tile[data-tone="emerald"], .indicator-view[data-tone="emerald"] { --chart-series: var(--emerald); --series-soft: var(--emerald-soft); }
+.overview-tile[data-tone="rose"], .indicator-view[data-tone="rose"] { --chart-series: var(--rose); --series-soft: var(--rose-soft); }
+.growth-mode { display: grid; gap: 5px; font-size: 11px; color: var(--muted); font-weight: 600; }
+.growth-mode select { max-width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 7px; color: var(--text); background: var(--surface); font-size: 12px; }
+select:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .tile-header h3 { font-size: 18px; font-weight: 620; letter-spacing: -.4px; }
-.tile-expand { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 20px; }
-.overview-tile[data-domain="inflation"] .tile-expand { background: var(--cyan-soft); color: var(--cyan); }
+.tile-expand { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: var(--series-soft); color: var(--chart-series); font-size: 20px; }
 .tile-value-row { margin-top: 23px; }
 .tile-value { color: var(--chart-series); font-size: 42px; font-weight: 650; line-height: 1.3; letter-spacing: -1.5px; }
 .tile-units { margin-top: 5px; font-size: 11px; color: var(--muted); }
@@ -81,14 +88,13 @@ h2 { font-size: 30px; letter-spacing: -.9px; font-weight: 620; line-height: 1.3;
 .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 23px 26px; min-height: 168px; }
 .metric-card h3 { font-size: 12px; font-weight: 600; color: var(--muted); }
 .metric-value { font-size: 40px; line-height: 1.3; font-weight: 650; letter-spacing: -1.5px; margin: 10px 0 5px; }
-.primary-metric { border-top: 3px solid var(--accent); padding-top: 21px; }
-.primary-metric { background: linear-gradient(120deg, var(--accent-soft), var(--surface)); }
+.primary-metric { border-top: 3px solid var(--chart-series); padding-top: 21px; }
+.primary-metric { background: linear-gradient(120deg, var(--series-soft), var(--surface)); }
 .metric-card:nth-child(2) { border-top: 3px solid var(--cyan); padding-top: 21px; background: linear-gradient(120deg, var(--cyan-soft), var(--surface)); }
 .metric-card:nth-child(2) .metric-value { color: var(--cyan); }
 .freshness-card { border-top: 3px solid var(--peach); padding-top: 21px; background: linear-gradient(120deg, var(--peach-soft), var(--surface)); }
 .retrieval-date { color: var(--peach); }
-.indicator-view[data-domain="inflation"] { --chart-series: var(--cyan); }
-.primary-metric .metric-value { color: var(--accent); }
+.primary-metric .metric-value { color: var(--chart-series); }
 .metric-detail { font-size: 12px; color: var(--muted); line-height: 1.5; }
 .retrieval-date { font-size: 18px; line-height: 1.6; font-weight: 580; margin: 19px 0 9px; }
 .chart-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 27px 27px 0; overflow: hidden; }
@@ -122,3 +128,5 @@ tbody th { font-weight: 400; }thead th { background: var(--surface-soft); positi
 .chart-empty h4 { font-size: 18px; font-weight: 600; color: var(--text); }.table-empty { padding: 20px; font-size: 12px; }
 @media (max-width: 767px) { .header-inner { padding: 23px 20px; }.masthead h1 { font-size: 16px; }.page-content { padding: 28px 18px 20px; }h2 { font-size: 26px; }.metric-card { min-height: 140px; }.chart-panel { padding: 21px 16px 0; }.chart-area { height: 290px; }.date-controls { gap: 10px; }.preset-group button { padding: 7px 12px; } }
 @media (prefers-reduced-motion: no-preference) { body, .masthead, .metric-card, .chart-panel, .observations-panel { transition: background-color .2s, border-color .2s, color .2s; } }
+
+@media (min-width: 1100px) { .overview-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
